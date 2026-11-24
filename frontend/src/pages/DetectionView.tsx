@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  UploadCloud, Scan, RefreshCw, Volume2, Download, CheckCircle2, 
-  AlertTriangle, Cpu, Sparkles, Layers, ShieldCheck, Stethoscope, 
-  ArrowLeft, Camera, FileText, Check 
+  UploadCloud, Scan, RefreshCw, Volume2, Download,
+  AlertTriangle, Cpu, ShieldCheck, Stethoscope,
+  ArrowLeft, Check
 } from 'lucide-react';
 import { RICE_DISEASES } from '../constants/diseasesData';
-import { TRANSFER_LEARNING_MODELS } from '../constants/modelsData';
-import { Language, ModelType, PredictionResult, RiceDisease } from '../types';
+import { Language, PredictionResult, RiceDisease } from '../types';
 import { getTranslation } from '../constants/translations';
 import { GradCamViewer } from '../components/disease/GradCamViewer';
 import confetti from 'canvas-confetti';
@@ -18,13 +17,19 @@ interface DetectionViewProps {
   setCurrentView: (view: string) => void;
 }
 
+interface PredictionResponse {
+  disease: string;
+  confidence: number;
+  top3: { disease: string; probability: number }[];
+  inference_ms: number;
+}
+
 export const DetectionView: React.FC<DetectionViewProps> = ({
   initialDisease,
   language,
   voiceEnabled,
   setCurrentView
 }) => {
-  const [selectedModel, setSelectedModel] = useState<ModelType>('MobileNetV3');
   const [previewImage, setPreviewImage] = useState<string | null>(initialDisease?.sampleImages[0]?.url || null);
   const [targetDisease, setTargetDisease] = useState<RiceDisease | null>(initialDisease || null);
   
@@ -33,7 +38,9 @@ export const DetectionView: React.FC<DetectionViewProps> = ({
   const [analysisStage, setAnalysisStage] = useState('');
   
   const [prediction, setPrediction] = useState<PredictionResult | null>(null);
+  const [predictionError, setPredictionError] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState(false);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
   // If initialDisease changes from parent props
   useEffect(() => {
@@ -50,61 +57,112 @@ export const DetectionView: React.FC<DetectionViewProps> = ({
     if (file) {
       const url = URL.createObjectURL(file);
       setPreviewImage(url);
-      // Assign random or heuristic disease for demonstration file upload
-      const randomD = RICE_DISEASES[Math.floor(Math.random() * RICE_DISEASES.length)];
-      setTargetDisease(randomD);
+      // Store the uploaded File object for backend inference
+      setUploadedFile(file);
+      // Clear previous prediction (if any). Do not assign a random disease.
       setPrediction(null);
+      setPredictionError(null);
     }
   };
 
-  // Run AI Transfer Learning Inference Pipeline
-  const runDiagnostics = () => {
-    if (!previewImage) return;
+  // Run AI Transfer Learning Inference Pipeline (calls backend /predict)
+  const runDiagnostics = async () => {
+    // Backend requires multipart/form-data with a single `file` field
+    if (!uploadedFile || !previewImage) return;
 
     setIsAnalyzing(true);
+    setPredictionError(null);
     setAnalysisProgress(10);
-    setAnalysisStage('Preprocessing Image (Resizing 224x224, Min-Max Normalization)...');
+    setAnalysisStage('Uploading image to inference server...');
 
-    setTimeout(() => {
-      setAnalysisProgress(45);
-      setAnalysisStage(`Extracting Feature Maps via ${selectedModel} Backbone...`);
-    }, 400);
+    try {
+      const form = new FormData(); 
+      // Only append the uploaded file field
+      form.append('file', uploadedFile);
 
-    setTimeout(() => {
-      setAnalysisProgress(80);
-      setAnalysisStage('Softmax Class Probability & Grad-CAM Attention Heatmap Computation...');
-    }, 800);
+      setAnalysisProgress(30);
+      setAnalysisStage('Awaiting prediction from model...');
 
-    setTimeout(() => {
-      setAnalysisProgress(100);
-      setIsAnalyzing(false);
+      const resp = await fetch('http://localhost:8000/predict', {
+        method: 'POST',
+        body: form
+      });
 
-      const d = targetDisease || RICE_DISEASES[0];
-      const modelMeta = TRANSFER_LEARNING_MODELS.find(m => m.name === selectedModel) || TRANSFER_LEARNING_MODELS[0];
-      
-      const newPrediction: PredictionResult = {
-        id: `PRED-${Math.floor(1000 + Math.random() * 9000)}`,
+      if (!resp.ok) {
+        const errorData: { detail?: string } = await resp.json();
+        throw new Error(
+          errorData.detail || `Prediction server responded ${resp.status} ${resp.statusText}.`
+        );
+      }
+
+      setAnalysisProgress(65);
+      setAnalysisStage('Processing results...');
+
+      const data: PredictionResponse = await resp.json();
+      if (
+        typeof data.disease !== 'string' ||
+        typeof data.confidence !== 'number' ||
+        !Array.isArray(data.top3) ||
+        typeof data.inference_ms !== 'number'
+      ) {
+        throw new Error('The prediction server returned an invalid response.');
+      }
+
+      const predictedLabel = data.disease.trim();
+      const confidencePercent = data.confidence * 100;
+
+      // Map the backend label to the corresponding frontend disease entry.
+      const labelMapping: Record<string, string> = {
+        'bacterial blight': 'Bacterial Leaf Blight',
+        'brown spot': 'Brown Spot',
+        'healthy': 'Healthy Rice Leaf',
+        'leaf blast': 'Rice Leaf Blast',
+        tungro: 'Rice Tungro Virus'
+      };
+      const targetLabel = labelMapping[predictedLabel.toLowerCase()] || predictedLabel;
+
+      const mappedDisease = RICE_DISEASES.find(
+        (rd) => rd.nameEn === targetLabel
+      );
+
+      if (!mappedDisease) {
+        console.info('No disease profile is available for backend label:', predictedLabel);
+      }
+
+      const mappedPrediction: PredictionResult = {
+        id: `PRED-${Date.now()}`,
         timestamp: new Date().toISOString(),
         imageUrl: previewImage,
-        disease: d,
-        confidence: modelMeta.accuracy > 98 ? 98.6 : 96.4,
-        modelUsed: selectedModel,
-        inferenceTimeMs: modelMeta.inferenceTimeMs,
-        topProbabilities: [
-          { diseaseName: d.nameEn, probability: 98.6 },
-          { diseaseName: 'Brown Spot', probability: 1.1 },
-          { diseaseName: 'Healthy Leaf', probability: 0.3 }
-        ],
-        modelComparisons: [
-          { modelName: 'MobileNetV3', predictedDisease: d.nameEn, confidence: 98.4, latencyMs: 145 },
-          { modelName: 'EfficientNetB0', predictedDisease: d.nameEn, confidence: 99.1, latencyMs: 210 },
-          { modelName: 'ResNet50', predictedDisease: d.nameEn, confidence: 97.8, latencyMs: 380 }
-        ]
+        disease: mappedDisease ?? null,
+        diseaseName: predictedLabel,
+        confidence: Number(confidencePercent.toFixed(2)),
+        modelUsed: 'ResNet50',
+        inferenceTimeMs: data.inference_ms,
+        topProbabilities: data.top3.map((item) => ({
+          diseaseName: item.disease,
+          probability: Number((item.probability * 100).toFixed(2))
+        }))
       };
 
-      setPrediction(newPrediction);
+      setAnalysisProgress(100);
+      setAnalysisStage('Prediction complete');
+      setPrediction(mappedPrediction);
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
-    }, 1200);
+    } catch (err: unknown) {
+      console.error('Prediction API error', err);
+      setAnalysisProgress(0);
+      setAnalysisStage('Prediction failed');
+      setPredictionError(
+        err instanceof TypeError
+          ? 'Could not reach the prediction backend at http://localhost:8000. Make sure the backend is running and try again.'
+          : err instanceof Error
+          ? `Prediction failed: ${err.message}`
+          : 'Prediction failed due to an unexpected error.'
+      );
+      setPrediction(null);
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
   // Speech Synthesizer for Voice Assistant
@@ -128,6 +186,7 @@ export const DetectionView: React.FC<DetectionViewProps> = ({
   // Trigger PDF Report Download Simulation
   const downloadReport = () => {
     if (!prediction) return;
+    const diseaseProfile = prediction.disease;
     const reportText = `
 =====================================================
 AGRISCAN AI - RICE LEAF DISEASE DIAGNOSTIC REPORT
@@ -141,21 +200,21 @@ Inference Latency: ${prediction.inferenceTimeMs} ms
 
 DIAGNOSIS VERDICT:
 ------------------
-Disease Name: ${prediction.disease.nameEn} (${prediction.disease.nameBn})
-Scientific Pathogen: ${prediction.disease.scientificName}
+Disease Name: ${prediction.diseaseName}${diseaseProfile ? ` (${diseaseProfile.nameBn})` : ''}
+${diseaseProfile ? `Scientific Pathogen: ${diseaseProfile.scientificName}` : 'No treatment profile is available for this model class.'}
 Confidence Score: ${prediction.confidence}%
 
 CHEMICAL TREATMENT:
 -------------------
-${prediction.disease.treatment.chemical.map(c => `- ${c.name} | Dosage: ${c.dosage}`).join('\n')}
+${diseaseProfile?.treatment.chemical.map(c => `- ${c.name} | Dosage: ${c.dosage}`).join('\n') || 'No treatment profile available.'}
 
 ORGANIC REMEDY:
 ---------------
-${prediction.disease.treatment.organic.map(o => `- ${o.name} | Recipe: ${o.recipe}`).join('\n')}
+${diseaseProfile?.treatment.organic.map(o => `- ${o.name} | Recipe: ${o.recipe}`).join('\n') || 'No treatment profile available.'}
 
 PREVENTION GUIDELINES:
 ----------------------
-${prediction.disease.preventionEn.map(p => `• ${p}`).join('\n')}
+${diseaseProfile?.preventionEn.map(p => `• ${p}`).join('\n') || 'No prevention profile available.'}
 =====================================================
     `;
 
@@ -221,6 +280,8 @@ ${prediction.disease.preventionEn.map(p => `• ${p}`).join('\n')}
                       onClick={(e) => {
                         e.stopPropagation();
                         setPreviewImage(null);
+                        setUploadedFile(null);
+                        setPredictionError(null);
                         setTargetDisease(null);
                       }}
                       className="absolute top-3 right-3 bg-slate-950/80 text-white text-xs px-3 py-1.5 rounded-xl z-20 hover:bg-red-600 transition-colors"
@@ -297,32 +358,12 @@ ${prediction.disease.preventionEn.map(p => `• ${p}`).join('\n')}
                   <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
                     {getTranslation(language, 'selectModel')}
                   </label>
-                  
-                  <div className="space-y-2">
-                    {TRANSFER_LEARNING_MODELS.map((m) => (
-                      <button
-                        key={m.name}
-                        onClick={() => setSelectedModel(m.name)}
-                        className={`w-full p-3 rounded-xl border text-left transition-all flex items-center justify-between ${
-                          selectedModel === m.name
-                            ? 'border-green-600 bg-green-50/80 ring-1 ring-green-600'
-                            : 'border-slate-200 hover:bg-slate-50'
-                        }`}
-                      >
-                        <div className="flex items-center space-x-3">
-                          <Cpu className={`w-5 h-5 ${selectedModel === m.name ? 'text-green-600' : 'text-slate-400'}`} />
-                          <div>
-                            <div className="text-xs font-bold text-slate-900">{m.name}</div>
-                            <div className="text-[10px] text-slate-500">{m.description.slice(0, 60)}...</div>
-                          </div>
-                        </div>
-
-                        <div className="text-right shrink-0">
-                          <div className="text-xs font-mono font-bold text-green-700">{m.accuracy}% Acc</div>
-                          <div className="text-[10px] text-slate-400">{m.inferenceTimeMs} ms</div>
-                        </div>
-                      </button>
-                    ))}
+                  <div className="w-full p-3 rounded-xl border border-green-600 bg-green-50/80 ring-1 ring-green-600 flex items-center space-x-3">
+                    <Cpu className="w-5 h-5 text-green-600" />
+                    <div>
+                      <div className="text-xs font-bold text-slate-900">ResNet50</div>
+                      <div className="text-[10px] text-slate-500">Connected prediction model</div>
+                    </div>
                   </div>
                 </div>
 
@@ -345,10 +386,10 @@ ${prediction.disease.preventionEn.map(p => `• ${p}`).join('\n')}
                   </div>
                 ) : (
                   <button
-                    disabled={!previewImage}
+                    disabled={!uploadedFile}
                     onClick={runDiagnostics}
                     className={`w-full py-3.5 px-6 rounded-xl font-bold text-base transition-all flex items-center justify-center space-x-3 shadow-lg ${
-                      previewImage
+                      uploadedFile
                         ? 'bg-green-600 hover:bg-green-700 text-white shadow-green-200 active:scale-98'
                         : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                     }`}
@@ -356,6 +397,11 @@ ${prediction.disease.preventionEn.map(p => `• ${p}`).join('\n')}
                     <Scan className="w-5 h-5" />
                     <span>{getTranslation(language, 'btnPredict')}</span>
                   </button>
+                )}
+                {predictionError && (
+                  <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    {predictionError}
+                  </p>
                 )}
 
               </div>
@@ -373,7 +419,7 @@ ${prediction.disease.preventionEn.map(p => `• ${p}`).join('\n')}
               <div className="space-y-2 max-w-xl">
                 <div className="flex items-center space-x-2">
                   <span className="px-2.5 py-1 rounded-md bg-red-100 text-red-700 text-[10px] font-bold uppercase tracking-wider">
-                    High Warning
+                    Model Prediction
                   </span>
                   <span className="text-xs text-slate-400 italic">
                     Diagnostic ID: <strong className="text-slate-700 font-mono">{prediction.id}</strong>
@@ -381,11 +427,15 @@ ${prediction.disease.preventionEn.map(p => `• ${p}`).join('\n')}
                 </div>
 
                 <h2 className="text-3xl sm:text-4xl font-black text-slate-900 leading-tight font-sans">
-                  {language === 'bn' ? prediction.disease.nameBn : prediction.disease.nameEn}
+                  {language === 'bn' && prediction.disease
+                    ? prediction.disease.nameBn
+                    : prediction.diseaseName}
                 </h2>
 
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Caused by <strong className="text-slate-700 italic">{prediction.disease.scientificName}</strong>, typically characterized by leaf lesions and reduced photosynthetic activity.
+                  {prediction.disease
+                    ? <>Caused by <strong className="text-slate-700 italic">{prediction.disease.scientificName}</strong>, typically characterized by leaf lesions and reduced photosynthetic activity.</>
+                    : 'No detailed disease profile is available for this model class.'}
                 </p>
               </div>
 
@@ -403,7 +453,11 @@ ${prediction.disease.preventionEn.map(p => `• ${p}`).join('\n')}
               
               <div className="flex items-center space-x-3">
                 <button
-                  onClick={() => speakText(`Diagnosis: ${prediction.disease.nameEn}. Severity: ${prediction.disease.severity}. Chemical Treatment: ${prediction.disease.treatment.chemical[0]?.name || 'None'}`)}
+                  onClick={() => speakText(
+                    prediction.disease
+                      ? `Diagnosis: ${prediction.diseaseName}. Severity: ${prediction.disease.severity}. Chemical Treatment: ${prediction.disease.treatment.chemical[0]?.name || 'None'}`
+                      : `Diagnosis: ${prediction.diseaseName}. No detailed disease profile is available.`
+                  )}
                   className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center space-x-2 transition-all ${
                     speaking
                       ? 'bg-amber-500 text-white animate-pulse'
@@ -442,7 +496,7 @@ ${prediction.disease.preventionEn.map(p => `• ${p}`).join('\n')}
                 {/* Grad-CAM Heatmap Viewer */}
                 <GradCamViewer
                   imageUrl={prediction.imageUrl}
-                  diseaseName={prediction.disease.nameEn}
+                  diseaseName={prediction.diseaseName}
                 />
 
                 {/* Top Probability Distribution */}
@@ -454,7 +508,7 @@ ${prediction.disease.preventionEn.map(p => `• ${p}`).join('\n')}
                     <div key={i} className="space-y-1">
                       <div className="flex justify-between text-xs font-semibold">
                         <span className="text-slate-800">{prob.diseaseName}</span>
-                        <span className="text-green-700 font-mono">{prob.probability}%</span>
+                        <span className="text-green-700 font-mono">{prob.probability.toFixed(2)}%</span>
                       </div>
                       <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                         <div
@@ -469,7 +523,8 @@ ${prediction.disease.preventionEn.map(p => `• ${p}`).join('\n')}
               </div>
 
               {/* Right Column: Symptoms & Comprehensive Treatment Advisory (Col 7) */}
-              <div className="lg:col-span-7 space-y-6">
+              {prediction.disease && (
+                <div className="lg:col-span-7 space-y-6">
                 
                 {/* Symptoms & Causes */}
                 <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
@@ -564,12 +619,18 @@ ${prediction.disease.preventionEn.map(p => `• ${p}`).join('\n')}
                     ))}
                   </ul>
                 </div>
+                </div>
+              )}
+              {!prediction.disease && (
+                  <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+                    Detailed symptoms and treatment guidance are not available for this predicted class.
+                  </div>
+              )}
 
               </div>
 
             </div>
 
-          </div>
         )}
 
       </div>

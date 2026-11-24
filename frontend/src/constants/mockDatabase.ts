@@ -119,7 +119,6 @@ export const DATASET_STATS = {
     { name: 'Brown Spot', count: 2080, color: '#D97706' },
     { name: 'Leaf Blast', count: 2210, color: '#DC2626' },
     { name: 'Rice Tungro Virus', count: 1840, color: '#EA580C' },
-    { name: 'Sheath Blight', count: 1920, color: '#9333EA' },
     { name: 'Healthy Rice Leaf', count: 2300, color: '#059669' }
   ]
 };

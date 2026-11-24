@@ -236,8 +236,8 @@ export const AdminView: React.FC = () => {
               <div>
                 <label className="block font-bold text-slate-800 mb-1">Default Model Architecture</label>
                 <select className="w-full p-2 border rounded-xl bg-slate-50">
-                  <option>MobileNetV3 (Fastest - 145ms)</option>
-                  <option>EfficientNetB0 (Highest Accuracy - 99.1%)</option>
+                  <option>MobileNetV3</option>
+                  <option>EfficientNet-B0</option>
                   <option>ResNet50</option>
                 </select>
               </div>

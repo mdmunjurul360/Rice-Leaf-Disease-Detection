@@ -12,7 +12,7 @@ export const ComparisonTable: React.FC = () => {
     {
       feature: 'Accuracy & Objectivity',
       traditional: 'Subjective visual guessing (prone to misclassification)',
-      aiSystem: '98.4% Precision backed by Transfer Learning neural models',
+      aiSystem: '91.62% measured test accuracy for the retrained ResNet50 model',
       icon: Award
     },
     {

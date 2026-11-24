@@ -2,7 +2,7 @@ export type Language = 'en' | 'bn';
 
 export type ModelType = 
   | 'MobileNetV3'
-  | 'EfficientNetB0'
+  | 'EfficientNet-B0'
   | 'ResNet50'
   | 'DenseNet121'
   | 'InceptionV3'
@@ -55,7 +55,8 @@ export interface PredictionResult {
   id: string;
   timestamp: string;
   imageUrl: string;
-  disease: RiceDisease;
+  disease: RiceDisease | null;
+  diseaseName: string;
   confidence: number; // e.g. 98.4
   modelUsed: ModelType;
   inferenceTimeMs: number;
@@ -64,25 +65,15 @@ export interface PredictionResult {
     diseaseName: string;
     probability: number;
   }[];
-  modelComparisons: {
-    modelName: ModelType;
-    predictedDisease: string;
-    confidence: number;
-    latencyMs: number;
-  }[];
 }
 
 export interface ModelMetrics {
   name: ModelType;
   accuracy: number;
-  precision: number;
-  recall: number;
-  f1Score: number;
-  inferenceTimeMs: number;
-  parametersMillion: number;
-  modelSizeMb: number;
   description: string;
-  confusionMatrix: number[][];
+  validationAccuracy?: number;
+  bestEpoch?: number;
+  testLoss?: number;
 }
 
 export interface UserLog {

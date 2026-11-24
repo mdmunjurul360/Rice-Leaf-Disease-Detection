@@ -97,7 +97,6 @@ export const Footer: React.FC<FooterProps> = ({ setCurrentView, language }) => {
               <li>• Brown Spot (Bipolaris)</li>
               <li>• Rice Leaf Blast</li>
               <li>• Rice Tungro Virus</li>
-              <li>• Sheath Blight</li>
               <li>• Healthy Leaf Verification</li>
             </ul>
           </div>
@@ -106,7 +105,7 @@ export const Footer: React.FC<FooterProps> = ({ setCurrentView, language }) => {
 
         {/* Bottom Bar */}
         <div className="pt-8 mt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 space-y-4 sm:space-y-0">
-          <p>© 2026 AgriScan AI Thesis Project. Developed for BSc Software Engineering Degree.</p>
+          <p>© 2026 Md Munjurul Islam, AI Thesis Project. Developed for BSc Software Engineering Degree.</p>
           <div className="flex items-center space-x-4">
             <span className="flex items-center space-x-1">
               <span>Made with</span>

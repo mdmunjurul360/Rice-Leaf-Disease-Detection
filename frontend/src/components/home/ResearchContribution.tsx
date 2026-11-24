@@ -4,22 +4,22 @@ import { Cpu, Award, Zap, Users, Globe2, Layers, CheckCircle2 } from 'lucide-rea
 export const ResearchContribution: React.FC = () => {
   const contributions = [
     {
-      title: 'Lightweight AI Model Architecture',
-      desc: 'Optimized MobileNetV3 depthwise convolutions achieving 98.42% accuracy with only 5.4M parameters and a 16.2MB binary payload.',
+      title: 'Measured Model Benchmarking',
+      desc: 'Test accuracy was measured after 30 epochs on 2,803 test images across 10 rice-leaf classes.',
       icon: Cpu,
-      highlight: 'MobileNetV3 (5.4M params)'
+      highlight: '6 Model Architectures'
     },
     {
       title: 'Transfer Learning Benchmarking',
-      desc: 'Comprehensive comparative analysis across 6 convolutional architectures (MobileNetV3, EfficientNetB0, ResNet50, DenseNet121, InceptionV3, Xception).',
+      desc: 'Comparative evaluation of MobileNetV3, EfficientNet-B0, ResNet50, DenseNet121, InceptionV3, and Xception.',
       icon: Layers,
       highlight: '6 Benchmark Models'
     },
     {
       title: 'High Diagnostic Accuracy',
-      desc: 'Validated on 12,500 annotated rice leaf images spanning fungal, bacterial, viral, and healthy paddy conditions.',
+      desc: 'The retrained ResNet50 model achieved the highest measured test accuracy among the evaluated models.',
       icon: Award,
-      highlight: '98.42% Test Accuracy'
+      highlight: '91.62% Test Accuracy'
     },
     {
       title: 'Farmer-Friendly Accessibility',
@@ -34,10 +34,10 @@ export const ResearchContribution: React.FC = () => {
       highlight: 'Cloud Run / Vercel Ready'
     },
     {
-      title: 'Sub-200ms Field Latency',
-      desc: 'Edge-compatible inference engine allowing real-time disease identification over unstable 3G/4G rural networks.',
+      title: 'Live Model Inference',
+      desc: 'The frontend sends uploaded leaf images to the FastAPI backend for ResNet50 classification.',
       icon: Zap,
-      highlight: '145ms Latency'
+      highlight: 'FastAPI + ResNet50'
     }
   ];
 
