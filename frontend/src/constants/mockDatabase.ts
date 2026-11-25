@@ -10,7 +10,7 @@ export const DATABASE_SCHEMAS: DatabaseTableSchema[] = [
       { name: 'name_en', type: 'VARCHAR(100)', description: 'English disease name' },
       { name: 'name_bn', type: 'VARCHAR(100)', description: 'Bangla translation name' },
       { name: 'scientific_name', type: 'VARCHAR(150)', description: 'Botanical pathogen name' },
-      { name: 'category', type: 'ENUM("Fungal", "Bacterial", "Viral", "Healthy")', description: 'Pathogen type' },
+      { name: 'category', type: 'ENUM("Fungal", "Bacterial", "Viral", "Pest", "Healthy")', description: 'Disease or pest type' },
       { name: 'severity', type: 'ENUM("Low", "Medium", "High", "None")', description: 'Economic threat level' },
       { name: 'description', type: 'TEXT', description: 'Comprehensive disease overview' },
       { name: 'created_at', type: 'TIMESTAMP', description: 'Record creation timestamp' }
@@ -110,15 +110,17 @@ export const MOCK_USER_LOGS: UserLog[] = [
 ];
 
 export const DATASET_STATS = {
-  totalImages: 12500,
-  trainingCount: 8750, // 70%
-  validationCount: 1875, // 15%
-  testCount: 1875, // 15%
-  classBreakdown: [
-    { name: 'Bacterial Leaf Blight', count: 2150, color: '#16A34A' },
-    { name: 'Brown Spot', count: 2080, color: '#D97706' },
-    { name: 'Leaf Blast', count: 2210, color: '#DC2626' },
-    { name: 'Rice Tungro Virus', count: 1840, color: '#EA580C' },
-    { name: 'Healthy Rice Leaf', count: 2300, color: '#059669' }
+  totalImages: 27992,
+  classes: [
+    'Bacterial Blight',
+    'Brown Spot',
+    'Healthy',
+    'Hispa',
+    'Leaf Blast',
+    'Leaf Scald',
+    'Leaf Smut',
+    'Narrow Brown Spot',
+    'Neck Blast',
+    'Tungro'
   ]
 };

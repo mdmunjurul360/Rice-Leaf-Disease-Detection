@@ -1,11 +1,11 @@
 from time import perf_counter
 
 import numpy as np
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from PIL import UnidentifiedImageError
 
-from app.image_preprocessing import preprocess_image
-import app.model_service as model_service
+from . import model_service
+from .image_preprocessing import preprocess_image
 
 router = APIRouter()
 
@@ -24,9 +24,12 @@ CLASS_NAMES = [
 
 
 @router.post("/predict")
-def predict(file: UploadFile = File(...)):
+def predict(
+    file: UploadFile = File(...),
+    model_name: str = Form("ResNet50"),
+):
     try:
-        img = preprocess_image(file.file)
+        img = preprocess_image(file.file, model_name)
     except (UnidentifiedImageError, OSError, ValueError) as exc:
         raise HTTPException(
             status_code=400,
@@ -34,11 +37,11 @@ def predict(file: UploadFile = File(...)):
         ) from exc
 
     try:
-        model = model_service.load_model()
+        model = model_service.load_model(model_name)
     except FileNotFoundError as exc:
         raise HTTPException(
             status_code=503,
-            detail="Prediction model is unavailable. Place the retrained model at ai/model/rice_leaf_model.keras."
+            detail=f"Prediction model is unavailable: {exc}"
         ) from exc
     except ValueError as exc:
         raise HTTPException(

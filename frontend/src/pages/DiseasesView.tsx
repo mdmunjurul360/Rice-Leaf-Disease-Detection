@@ -13,7 +13,7 @@ export const DiseasesView: React.FC<DiseasesViewProps> = ({ onStartDetectionWith
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedDisease, setSelectedDisease] = useState<RiceDisease | null>(null);
 
-  const categories = ['All', 'Fungal', 'Bacterial', 'Viral', 'Healthy'];
+  const categories = ['All', 'Fungal', 'Bacterial', 'Viral', 'Pest', 'Healthy'];
 
   const filteredDiseases = RICE_DISEASES.filter((d) => {
     const matchesSearch =
@@ -85,12 +85,18 @@ export const DiseasesView: React.FC<DiseasesViewProps> = ({ onStartDetectionWith
             >
               <div>
                 <div className="relative h-48 overflow-hidden bg-slate-100">
-                  <img
-                    src={d.sampleImages[0]?.url}
-                    alt={d.nameEn}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    referrerPolicy="no-referrer"
-                  />
+                  {d.sampleImages[0] ? (
+                    <img
+                      src={d.sampleImages[0].url}
+                      alt={d.nameEn}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-xs text-slate-500">
+                      Image not provided
+                    </div>
+                  )}
                   <div className="absolute top-3 left-3 bg-slate-950/80 text-white text-xs font-mono px-2.5 py-1 rounded-lg">
                     {d.code}
                   </div>
@@ -98,7 +104,7 @@ export const DiseasesView: React.FC<DiseasesViewProps> = ({ onStartDetectionWith
 
                 <div className="p-6 space-y-2">
                   <span className="text-[10px] font-bold text-green-700 bg-green-50 px-2 py-0.5 rounded-xs uppercase tracking-wider">
-                    {d.category}
+                      {d.category === 'Pest' ? 'Pest' : d.category}
                   </span>
                   <h3 className="text-xl font-bold text-slate-900 font-sans">
                     {language === 'bn' ? d.nameBn : d.nameEn}
@@ -107,6 +113,11 @@ export const DiseasesView: React.FC<DiseasesViewProps> = ({ onStartDetectionWith
                   <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed mt-2">
                     {language === 'bn' ? d.descriptionBn : d.descriptionEn}
                   </p>
+                  {d.treatmentDraftPending && (
+                    <p className="mt-2 text-[10px] font-semibold text-amber-700">
+                      Treatment advice — draft, pending verification
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -120,11 +131,12 @@ export const DiseasesView: React.FC<DiseasesViewProps> = ({ onStartDetectionWith
                 </button>
 
                 <button
+                  disabled={!d.sampleImages[0]}
                   onClick={() => onStartDetectionWithSample(d)}
-                  className="px-3.5 py-2 rounded-xl bg-green-600 text-white font-bold text-xs hover:bg-green-700 transition-colors flex items-center space-x-1 shadow-sm shadow-green-200"
+                  className={`px-3.5 py-2 rounded-xl bg-green-600 text-white font-bold text-xs hover:bg-green-700 transition-colors flex items-center space-x-1 shadow-sm shadow-green-200 ${d.sampleImages[0] ? '' : 'opacity-60 cursor-not-allowed'}`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Test Sample</span>
+                  <span>{d.sampleImages[0] ? 'Test Sample' : 'No sample image'}</span>
                 </button>
               </div>
 
@@ -147,17 +159,36 @@ export const DiseasesView: React.FC<DiseasesViewProps> = ({ onStartDetectionWith
                 <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-xs font-mono font-bold rounded-md">
                   {selectedDisease.code}
                 </span>
-                <span className="text-xs font-bold text-slate-500 uppercase">{selectedDisease.category} Pathogen</span>
+                <span className="text-xs font-bold text-slate-500 uppercase">
+                  {selectedDisease.category === 'Pest' ? 'Pest' : `${selectedDisease.category} Pathogen`}
+                </span>
               </div>
 
               <h2 className="text-2xl font-bold font-serif text-slate-900">{selectedDisease.nameEn}</h2>
               <p className="text-sm italic text-slate-500 mb-4">{selectedDisease.scientificName}</p>
 
               <div className="space-y-4 text-xs text-slate-700">
+                {selectedDisease.treatmentDraftPending && (
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[10px] font-semibold text-amber-800">
+                    Treatment advice — draft, pending verification
+                  </p>
+                )}
                 <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
                   <h4 className="font-bold text-slate-900 mb-1">Description</h4>
                   <p className="leading-relaxed">{selectedDisease.descriptionEn}</p>
                 </div>
+                {selectedDisease.treatmentDraftPending && selectedDisease.nameEn === 'Leaf Smut' && (
+                  <p>No chemical spray is recommended.</p>
+                )}
+                {selectedDisease.treatmentDraftPending &&
+                  selectedDisease.treatment.chemical.length === 0 &&
+                  selectedDisease.nameEn !== 'Leaf Smut' && (
+                    <p>Chemical treatment details are pending the source text from thesis Table 5.5.</p>
+                  )}
+                {selectedDisease.treatmentDraftPending &&
+                  selectedDisease.treatment.organic.length === 0 && (
+                    <p>Organic treatment details are pending the source text from thesis Table 5.5.</p>
+                  )}
 
                 <div>
                   <h4 className="font-bold text-slate-900 mb-2">Chemical Treatments</h4>
@@ -169,6 +200,21 @@ export const DiseasesView: React.FC<DiseasesViewProps> = ({ onStartDetectionWith
                     </div>
                   ))}
                 </div>
+                <div>
+                  <h4 className="font-bold text-slate-900 mb-2">Organic / Cultural Control</h4>
+                  {selectedDisease.treatment.organic.map((item, i) => (
+                    <div key={i} className="p-3 bg-green-50 rounded-xl border border-green-200 mb-2">
+                      <div className="font-bold text-green-900">{item.name}</div>
+                      <div>{item.recipe}</div>
+                      {item.frequency && <div className="text-slate-600">{item.frequency}</div>}
+                    </div>
+                  ))}
+                </div>
+                {selectedDisease.treatment.sources && (
+                  <p className="text-[10px] leading-relaxed text-slate-500">
+                    {selectedDisease.treatment.sources}
+                  </p>
+                )}
               </div>
 
             </div>

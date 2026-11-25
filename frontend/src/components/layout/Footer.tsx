@@ -93,11 +93,16 @@ export const Footer: React.FC<FooterProps> = ({ setCurrentView, language }) => {
               Primary Rice Diseases
             </h4>
             <ul className="space-y-2 text-xs text-slate-400">
-              <li>• Bacterial Leaf Blight</li>
-              <li>• Brown Spot (Bipolaris)</li>
-              <li>• Rice Leaf Blast</li>
-              <li>• Rice Tungro Virus</li>
-              <li>• Healthy Leaf Verification</li>
+              <li>• Bacterial Blight</li>
+              <li>• Brown Spot</li>
+              <li>• Healthy</li>
+              <li>• Hispa</li>
+              <li>• Leaf Blast</li>
+              <li>• Leaf Scald</li>
+              <li>• Leaf Smut</li>
+              <li>• Narrow Brown Spot</li>
+              <li>• Neck Blast</li>
+              <li>• Tungro</li>
             </ul>
           </div>
 

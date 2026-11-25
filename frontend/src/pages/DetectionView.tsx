@@ -5,7 +5,8 @@ import {
   ArrowLeft, Check
 } from 'lucide-react';
 import { RICE_DISEASES } from '../constants/diseasesData';
-import { Language, PredictionResult, RiceDisease } from '../types';
+import { TRANSFER_LEARNING_MODELS } from '../constants/modelsData';
+import { Language, ModelAvailability, ModelType, PredictionResult, RiceDisease } from '../types';
 import { getTranslation } from '../constants/translations';
 import { GradCamViewer } from '../components/disease/GradCamViewer';
 import confetti from 'canvas-confetti';
@@ -30,6 +31,9 @@ export const DetectionView: React.FC<DetectionViewProps> = ({
   voiceEnabled,
   setCurrentView
 }) => {
+  const [selectedModel, setSelectedModel] = useState<ModelType>('ResNet50');
+  const [modelAvailability, setModelAvailability] = useState<ModelAvailability[] | null>(null);
+  const [modelAvailabilityError, setModelAvailabilityError] = useState<string | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(initialDisease?.sampleImages[0]?.url || null);
   const [targetDisease, setTargetDisease] = useState<RiceDisease | null>(initialDisease || null);
   
@@ -41,6 +45,30 @@ export const DetectionView: React.FC<DetectionViewProps> = ({
   const [predictionError, setPredictionError] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('http://localhost:8000/models')
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`Model status request failed (${response.status}).`);
+        }
+        return response.json() as Promise<{ models: ModelAvailability[] }>;
+      })
+      .then((data) => {
+        if (active) setModelAvailability(data.models);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setModelAvailabilityError(
+            error instanceof Error ? error.message : 'Could not load model availability.'
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // If initialDisease changes from parent props
   useEffect(() => {
@@ -79,6 +107,7 @@ export const DetectionView: React.FC<DetectionViewProps> = ({
       const form = new FormData(); 
       // Only append the uploaded file field
       form.append('file', uploadedFile);
+      form.append('model_name', selectedModel);
 
       setAnalysisProgress(30);
       setAnalysisStage('Awaiting prediction from model...');
@@ -113,11 +142,16 @@ export const DetectionView: React.FC<DetectionViewProps> = ({
 
       // Map the backend label to the corresponding frontend disease entry.
       const labelMapping: Record<string, string> = {
-        'bacterial blight': 'Bacterial Leaf Blight',
+        'bacterial blight': 'Bacterial Blight',
         'brown spot': 'Brown Spot',
-        'healthy': 'Healthy Rice Leaf',
-        'leaf blast': 'Rice Leaf Blast',
-        tungro: 'Rice Tungro Virus'
+        healthy: 'Healthy',
+        hispa: 'Hispa',
+        'leaf blast': 'Leaf Blast',
+        'leaf scald': 'Leaf Scald',
+        'leaf smut': 'Leaf Smut',
+        'narrow brown spot': 'Narrow Brown Spot',
+        'neck blast': 'Neck Blast',
+        tungro: 'Tungro'
       };
       const targetLabel = labelMapping[predictedLabel.toLowerCase()] || predictedLabel;
 
@@ -136,7 +170,7 @@ export const DetectionView: React.FC<DetectionViewProps> = ({
         disease: mappedDisease ?? null,
         diseaseName: predictedLabel,
         confidence: Number(confidencePercent.toFixed(2)),
-        modelUsed: 'ResNet50',
+        modelUsed: selectedModel,
         inferenceTimeMs: data.inference_ms,
         topProbabilities: data.top3.map((item) => ({
           diseaseName: item.disease,
@@ -321,27 +355,35 @@ ${diseaseProfile?.preventionEn.map(p => `• ${p}`).join('\n') || 'No prevention
                   {RICE_DISEASES.map((d) => (
                     <button
                       key={d.id}
+                      disabled={!d.sampleImages[0]}
                       onClick={() => {
                         setTargetDisease(d);
-                        setPreviewImage(d.sampleImages[0]?.url);
+                        setPreviewImage(d.sampleImages[0]?.url || null);
+                        setUploadedFile(null);
                       }}
                       className={`p-2 rounded-xl border text-left transition-all flex items-center space-x-2 ${
                         targetDisease?.id === d.id
                           ? 'border-green-500 bg-green-50/60 ring-2 ring-green-500/20'
                           : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
-                      }`}
+                      } ${d.sampleImages[0] ? '' : 'opacity-60 cursor-not-allowed'}`}
                     >
-                      <img
-                        src={d.sampleImages[0]?.url}
-                        alt={d.nameEn}
-                        className="w-10 h-10 rounded-lg object-cover shrink-0"
-                        referrerPolicy="no-referrer"
-                      />
+                      {d.sampleImages[0] ? (
+                        <img
+                          src={d.sampleImages[0].url}
+                          alt={d.nameEn}
+                          className="w-10 h-10 rounded-lg object-cover shrink-0"
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-lg bg-slate-200 shrink-0" />
+                      )}
                       <div className="truncate">
                         <div className="text-xs font-bold text-slate-900 truncate">
                           {language === 'bn' ? d.nameBn : d.nameEn}
                         </div>
-                        <div className="text-[10px] text-slate-500">{d.category}</div>
+                        <div className="text-[10px] text-slate-500">
+                          {d.sampleImages[0] ? d.category : `${d.category} · no sample image`}
+                        </div>
                       </div>
                     </button>
                   ))}
@@ -358,13 +400,53 @@ ${diseaseProfile?.preventionEn.map(p => `• ${p}`).join('\n') || 'No prevention
                   <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
                     {getTranslation(language, 'selectModel')}
                   </label>
-                  <div className="w-full p-3 rounded-xl border border-green-600 bg-green-50/80 ring-1 ring-green-600 flex items-center space-x-3">
-                    <Cpu className="w-5 h-5 text-green-600" />
-                    <div>
-                      <div className="text-xs font-bold text-slate-900">ResNet50</div>
-                      <div className="text-[10px] text-slate-500">Connected prediction model</div>
-                    </div>
+                  <div className="space-y-2">
+                    {TRANSFER_LEARNING_MODELS.map((model) => {
+                      const availability = modelAvailability.find((entry) => entry.name === model.name);
+                      const isSelected = selectedModel === model.name;
+                      return (
+                        <button
+                          key={model.name}
+                          type="button"
+                          disabled={!availability?.available}
+                          onClick={() => setSelectedModel(model.name)}
+                          className={`w-full p-3 rounded-xl border text-left transition-all flex items-center justify-between ${
+                            isSelected
+                              ? 'border-green-600 bg-green-50/80 ring-1 ring-green-600'
+                              : 'border-slate-200 hover:bg-slate-50'
+                          } ${availability?.available ? '' : 'opacity-70 cursor-not-allowed'}`}
+                        >
+                          <div className="flex items-center space-x-3">
+                            <Cpu className={`w-5 h-5 ${isSelected ? 'text-green-600' : 'text-slate-400'}`} />
+                            <div>
+                              <div className="text-xs font-bold text-slate-900">
+                                {model.name === 'ResNet50'
+                                  ? 'ResNet50 — Best (91.62%) — Active'
+                                  : `${model.name} — Trained`}
+                              </div>
+                              <div className="text-[10px] text-slate-500">
+                                Test accuracy: {model.accuracy.toFixed(2)}%
+                              </div>
+                              {availability && !availability.available && (
+                                <div className="text-[10px] text-amber-700">
+                                  Model file not placed yet — place {model.modelFile} in ai/model/ to enable live prediction
+                                </div>
+                              )}
+                              {!availability && !modelAvailabilityError && (
+                                <div className="text-[10px] text-slate-500">Checking model file...</div>
+                              )}
+                            </div>
+                          </div>
+                          {isSelected && <span className="text-[10px] font-bold text-green-700">Selected</span>}
+                        </button>
+                      );
+                    })}
                   </div>
+                  {modelAvailabilityError && (
+                    <p role="status" className="mt-2 text-xs text-amber-700">
+                      Could not verify model files: {modelAvailabilityError}
+                    </p>
+                  )}
                 </div>
 
                 {/* Analysis Loading State OR Predict Button */}
@@ -552,6 +634,22 @@ ${diseaseProfile?.preventionEn.map(p => `• ${p}`).join('\n') || 'No prevention
                       {getTranslation(language, 'treatmentTitle')}
                     </h3>
                   </div>
+                  {prediction.disease.treatmentDraftPending && (
+                    <p className="text-[10px] font-semibold text-amber-700">
+                      Treatment advice — draft, pending verification
+                    </p>
+                  )}
+                  {prediction.disease.treatmentDraftPending &&
+                    prediction.disease.nameEn === 'Leaf Smut' && (
+                      <p className="text-xs text-slate-600">No chemical spray is recommended.</p>
+                    )}
+                  {prediction.disease.treatmentDraftPending &&
+                    prediction.disease.treatment.chemical.length === 0 &&
+                    prediction.disease.nameEn !== 'Leaf Smut' && (
+                      <p className="text-xs text-slate-600">
+                        Treatment source text is pending thesis Table 5.5.
+                      </p>
+                    )}
 
                   {/* Chemical Treatments */}
                   {prediction.disease.treatment.chemical.length > 0 && (
@@ -564,15 +662,15 @@ ${diseaseProfile?.preventionEn.map(p => `• ${p}`).join('\n') || 'No prevention
                           <h4 className="font-bold text-sm text-slate-800">
                             {getTranslation(language, 'chemicalTreatment')}
                           </h4>
-                          <p className="text-xs text-slate-500">Targeted fungicide & bactericide applications</p>
+                          <p className="text-xs text-slate-500">Treatment application details</p>
                         </div>
                       </div>
                       {prediction.disease.treatment.chemical.map((chem, idx) => (
                         <div key={idx} className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2 text-xs">
                           <div className="font-bold text-slate-900 text-sm">{chem.name}</div>
-                          <div><strong>Dosage:</strong> {chem.dosage}</div>
+                                  <div><strong>Dosage:</strong> {chem.dosage}</div>
                           <div className="text-slate-600"><strong>Timing:</strong> {chem.timing}</div>
-                          <div className="text-amber-800 font-medium">⚠️ {chem.precautions}</div>
+                                  {chem.precautions && <div className="text-amber-800 font-medium">⚠️ {chem.precautions}</div>}
                         </div>
                       ))}
                     </div>
@@ -596,10 +694,15 @@ ${diseaseProfile?.preventionEn.map(p => `• ${p}`).join('\n') || 'No prevention
                         <div key={idx} className="p-4 bg-green-50/50 rounded-xl border border-green-200 space-y-2 text-xs">
                           <div className="font-bold text-slate-900 text-sm">{org.name}</div>
                           <div><strong>Preparation:</strong> {org.recipe}</div>
-                          <div className="text-slate-600"><strong>Frequency:</strong> {org.frequency}</div>
+                          {org.frequency && <div className="text-slate-600"><strong>Frequency:</strong> {org.frequency}</div>}
                         </div>
                       ))}
                     </div>
+                  )}
+                  {prediction.disease.treatment.sources && (
+                    <p className="text-[10px] leading-relaxed text-slate-500">
+                      {prediction.disease.treatment.sources}
+                    </p>
                   )}
 
                 </div>

@@ -10,6 +10,7 @@ export type ModelType =
 
 export interface Treatment {
   id?: string;
+  sources?: string;
   chemical: {
     name: string;
     dosage: string;
@@ -19,7 +20,7 @@ export interface Treatment {
   organic: {
     name: string;
     recipe: string;
-    frequency: string;
+    frequency?: string;
   }[];
 }
 
@@ -29,8 +30,8 @@ export interface RiceDisease {
   nameEn: string;
   nameBn: string;
   scientificName: string;
-  category: 'Fungal' | 'Bacterial' | 'Viral' | 'Healthy';
-  severity: 'Low' | 'Medium' | 'High' | 'None';
+  category: 'Fungal' | 'Bacterial' | 'Viral' | 'Pest' | 'Healthy';
+  severity: 'Low' | 'Medium' | 'High' | 'None' | 'Unknown';
   descriptionEn: string;
   descriptionBn: string;
   symptomsEn: string[];
@@ -43,6 +44,7 @@ export interface RiceDisease {
     rainfall: string;
   };
   treatment: Treatment;
+  treatmentDraftPending?: boolean;
   preventionEn: string[];
   preventionBn: string[];
   sampleImages: {
@@ -71,9 +73,17 @@ export interface ModelMetrics {
   name: ModelType;
   accuracy: number;
   description: string;
-  validationAccuracy?: number;
-  bestEpoch?: number;
+  bestValidationAccuracy?: number;
+  bestValidationEpoch?: number;
   testLoss?: number;
+  modelFile: string;
+}
+
+export interface ModelAvailability {
+  name: ModelType;
+  filename: string;
+  available: boolean;
+  active: boolean;
 }
 
 export interface UserLog {

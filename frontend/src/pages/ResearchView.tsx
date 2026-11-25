@@ -1,8 +1,30 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { TRANSFER_LEARNING_MODELS } from '../constants/modelsData';
 import { Layers } from 'lucide-react';
+import { ModelAvailability } from '../types';
 
-export const ResearchView: React.FC = () => (
+export const ResearchView: React.FC = () => {
+  const [modelAvailability, setModelAvailability] = useState<ModelAvailability[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('http://localhost:8000/models')
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`Model status request failed (${response.status}).`);
+        return response.json() as Promise<{ models: ModelAvailability[] }>;
+      })
+      .then((data) => {
+        if (active) setModelAvailability(data.models);
+      })
+      .catch((error: unknown) => {
+        console.error('Could not load model availability:', error);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
   <div className="min-h-screen bg-slate-900 text-white py-12 sm:py-16">
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
       <div className="max-w-3xl space-y-3">
@@ -13,7 +35,7 @@ export const ResearchView: React.FC = () => (
           Transfer Learning Model Evaluation
         </h1>
         <p className="text-slate-400 text-sm leading-relaxed">
-          Measured test accuracy after 30 epochs on 2,803 test images across 10 classes.
+          Measured test accuracy after 30 epochs on a shared 27,992-image, 10-class dataset.
         </p>
       </div>
 
@@ -23,7 +45,7 @@ export const ResearchView: React.FC = () => (
           <span>Evaluation Details</span>
         </h2>
         <p className="text-sm text-slate-300">
-          ResNet50 best validation accuracy: 92.21% at epoch 30. Test loss: 0.2399.
+          ResNet50 best validation checkpoint: epoch 30. Test loss: 0.2399.
         </p>
         <p className="text-sm text-slate-400">
           The measured confusion matrix is available in Chapter 4 of the thesis.
@@ -35,7 +57,7 @@ export const ResearchView: React.FC = () => (
           <h3 className="text-lg font-bold text-white font-serif">
             Comparative Test Accuracy
           </h3>
-          <p className="text-xs text-slate-400 mt-1">Evaluation set: 2,803 images · 10 classes</p>
+          <p className="text-xs text-slate-400 mt-1">Shared evaluation dataset: 27,992 images · 10 classes</p>
         </div>
 
         <div className="overflow-x-auto text-xs">
@@ -44,17 +66,27 @@ export const ResearchView: React.FC = () => (
               <tr>
                 <th className="p-4">Model Architecture</th>
                 <th className="p-4">Test Accuracy</th>
+                <th className="p-4">Live Model</th>
                 <th className="p-4">Evaluation Notes</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-700/60 font-mono">
               {TRANSFER_LEARNING_MODELS.map((model) => (
                 <tr key={model.name} className="hover:bg-slate-700/40 transition-colors">
-                  <td className="p-4 font-bold text-emerald-400 font-sans">{model.name}</td>
+                  <td className="p-4 font-bold text-emerald-400 font-sans">
+                    {model.name === 'ResNet50' ? 'ResNet50 — Best — Active' : model.name}
+                  </td>
                   <td className="p-4 text-emerald-300 font-bold">{model.accuracy.toFixed(2)}%</td>
                   <td className="p-4 text-slate-300">
-                    {model.validationAccuracy !== undefined
-                      ? `Best validation checkpoint: epoch ${model.bestEpoch}; test loss: ${model.testLoss}`
+                    {!modelAvailability
+                      ? 'Checking file status'
+                      : modelAvailability.find((entry) => entry.name === model.name)?.available
+                      ? model.name === 'ResNet50' ? 'Active' : 'Available'
+                      : `File not placed: ${model.modelFile}`}
+                  </td>
+                  <td className="p-4 text-slate-300">
+                    {model.bestValidationEpoch !== undefined
+                      ? `Best validation epoch: ${model.bestValidationEpoch}; test loss: ${model.testLoss}`
                       : model.description}
                   </td>
                 </tr>
@@ -65,4 +97,5 @@ export const ResearchView: React.FC = () => (
       </div>
     </div>
   </div>
-);
+  );
+};

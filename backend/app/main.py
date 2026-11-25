@@ -1,6 +1,9 @@
+import logging
+
+from . import model_service
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.predict import router as predict_router
+from .predict import router as predict_router
 
 app = FastAPI(
     title="Rice Leaf Disease Detection API",
@@ -19,6 +22,19 @@ app.add_middleware(
 )
 app.include_router(predict_router)
 
+logger = logging.getLogger(__name__)
+
+
+@app.on_event("startup")
+def report_resnet_model():
+    model_path = model_service.MODEL_PATH.resolve()
+    exists = model_path.is_file()
+    logger.info("ResNet50 model path: %s; exists=%s", model_path, exists)
+    if exists:
+        model_service.load_model("ResNet50")
+    else:
+        logger.error("ResNet50 model file is missing at %s", model_path)
+
 
 @app.get("/")
 def home():
@@ -32,3 +48,8 @@ def health():
     return {
         "status": "OK"
     }
+
+
+@app.get("/models")
+def available_models():
+    return {"models": model_service.model_availability()}

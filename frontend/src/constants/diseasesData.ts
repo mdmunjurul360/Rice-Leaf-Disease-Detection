@@ -1,10 +1,10 @@
 import { RiceDisease } from '../types';
 
-export const RICE_DISEASES: RiceDisease[] = [
+const EXISTING_DISEASE_PROFILES: RiceDisease[] = [
   {
     id: 'bacterial-blight',
     code: 'BLB_01',
-    nameEn: 'Bacterial Leaf Blight',
+    nameEn: 'Bacterial Blight',
     nameBn: 'ব্যাকটেরিয়াল লিফ ব্লাইট (পাতা পোড়া রোগ)',
     scientificName: 'Xanthomonas oryzae pv. oryzae',
     category: 'Bacterial',
@@ -178,7 +178,7 @@ export const RICE_DISEASES: RiceDisease[] = [
   {
     id: 'leaf-blast',
     code: 'LB_03',
-    nameEn: 'Rice Leaf Blast',
+    nameEn: 'Leaf Blast',
     nameBn: 'রাইস লিফ ব্লাস্ট (পাতা ব্লাস্ট রোগ)',
     scientificName: 'Magnaporthe oryzae / Pyricularia oryzae',
     category: 'Fungal',
@@ -266,7 +266,7 @@ export const RICE_DISEASES: RiceDisease[] = [
   {
     id: 'tungro',
     code: 'RTV_04',
-    nameEn: 'Rice Tungro Virus',
+    nameEn: 'Tungro',
     nameBn: 'রাইস টুংরো ভাইরাস (টুংরো রোগ)',
     scientificName: 'Rice Tungro Bacilliform Virus (RTBV) & Spherical Virus (RTSV)',
     category: 'Viral',
@@ -349,7 +349,7 @@ export const RICE_DISEASES: RiceDisease[] = [
   {
     id: 'healthy-rice',
     code: 'HLT_00',
-    nameEn: 'Healthy Rice Leaf',
+    nameEn: 'Healthy',
     nameBn: 'নিরোগ ও সুস্থ ধান পাতা',
     scientificName: 'Oryza sativa L.',
     category: 'Healthy',
@@ -412,3 +412,275 @@ export const RICE_DISEASES: RiceDisease[] = [
     ]
   }
 ];
+
+const TABLE_5_5_SOURCES = 'Sources (as written in the report): The five entries above were drafted from AI tools and agricultural articles — Plantwise Knowledge Bank (rice hispa and rice blast factsheets), Krishi Jagran (leaf scald and blast management), the Texas A&M Plant Disease Handbook and Gardening Know How (leaf smut), TNAU / eAgri Diseases of Rice (narrow brown spot), and Roy et al. (2017) on rice hispa control — in the same style as the six cards already on the website, so the new cards can be added in the same shape once they are checked. None of the five has been verified by an agriculture expert.';
+
+const MODEL_CLASS_PROFILES: Pick<
+  RiceDisease,
+  | 'id'
+  | 'code'
+  | 'nameEn'
+  | 'nameBn'
+  | 'scientificName'
+  | 'category'
+  | 'severity'
+  | 'descriptionEn'
+  | 'descriptionBn'
+  | 'symptomsEn'
+  | 'symptomsBn'
+  | 'causesEn'
+  | 'causesBn'
+  | 'favorableConditions'
+  | 'treatment'
+  | 'treatmentDraftPending'
+  | 'preventionEn'
+  | 'preventionBn'
+  | 'sampleImages'
+>[] = [
+  {
+    id: 'hispa',
+    code: 'CLASS_04',
+    nameEn: 'Hispa',
+    nameBn: 'Hispa',
+    scientificName: 'Dicladispa armigera, insect pest',
+    category: 'Pest',
+    severity: 'Unknown',
+    descriptionEn: 'Additional disease details are not yet available.',
+    descriptionBn: 'অতিরিক্ত রোগের তথ্য এখনও পাওয়া যায়নি।',
+    symptomsEn: [],
+    symptomsBn: [],
+    causesEn: [],
+    causesBn: [],
+    favorableConditions: { temperature: '', humidity: '', rainfall: '' },
+    treatment: {
+      chemical: [
+        {
+          name: 'Malathion 50% EC',
+          dosage: '@ 2.0 ml per litre of water',
+          timing: 'Sprayed when 1 adult or 1–2 damaged leaves per hill are seen.',
+          precautions: 'Wear mask and gloves; do not spray against the wind or before rain.'
+        },
+        {
+          name: 'Carbaryl / Sevin 85% SP',
+          dosage: '@ 3.46 ml per litre',
+          timing: 'At early infestation.',
+          precautions: 'Wear mask and gloves; do not spray against the wind or before rain.'
+        }
+      ],
+      organic: [
+        {
+          name: 'Clip infested leaf tips with eggs and grubs before transplanting',
+          recipe: 'Controls 75–90% of grubs.',
+          frequency: 'Before transplanting.'
+        },
+        {
+          name: 'Neem-based pesticide',
+          recipe: '@ 3 ml per litre',
+          frequency: 'At first sign of damage; repeat after 7 days if needed.'
+        }
+      ],
+      sources: TABLE_5_5_SOURCES
+    },
+    treatmentDraftPending: true,
+    preventionEn: [],
+    preventionBn: [],
+    sampleImages: []
+  },
+  {
+    id: 'leaf-scald',
+    code: 'CLASS_06',
+    nameEn: 'Leaf Scald',
+    nameBn: 'Leaf Scald',
+    scientificName: 'Monographella albescens',
+    category: 'Fungal',
+    severity: 'Unknown',
+    descriptionEn: 'Additional disease details are not yet available.',
+    descriptionBn: 'অতিরিক্ত রোগের তথ্য এখনও পাওয়া যায়নি।',
+    symptomsEn: [],
+    symptomsBn: [],
+    causesEn: [],
+    causesBn: [],
+    favorableConditions: { temperature: '', humidity: '', rainfall: '' },
+    treatment: {
+      chemical: [
+        {
+          name: 'Carbendazim 50% WP',
+          dosage: '@ 1.0 g per litre of water',
+          timing: 'Sprayed when symptoms first appear, repeated three times at 15-day intervals.',
+          precautions: 'Spray morning or late afternoon; not before rain.'
+        }
+      ],
+      organic: [
+        {
+          name: 'Neem leaf extract spray',
+          recipe: '500 g crushed neem leaves boiled in 5 L water, diluted 1:10.',
+          frequency: 'Every 7 days.'
+        },
+        {
+          name: 'Trichoderma harzianum bio-fungicide',
+          recipe: '@ 5 g/L as foliar spray.',
+          frequency: 'Early morning or late afternoon.'
+        }
+      ],
+      sources: TABLE_5_5_SOURCES
+    },
+    treatmentDraftPending: true,
+    preventionEn: [],
+    preventionBn: [],
+    sampleImages: []
+  },
+  {
+    id: 'leaf-smut',
+    code: 'CLASS_07',
+    nameEn: 'Leaf Smut',
+    nameBn: 'Leaf Smut',
+    scientificName: 'Entyloma oryzae',
+    category: 'Fungal',
+    severity: 'Unknown',
+    descriptionEn: 'Additional disease details are not yet available.',
+    descriptionBn: 'অতিরিক্ত রোগের তথ্য এখনও পাওয়া যায়নি।',
+    symptomsEn: [],
+    symptomsBn: [],
+    causesEn: [],
+    causesBn: [],
+    favorableConditions: { temperature: '', humidity: '', rainfall: '' },
+    treatment: {
+      chemical: [],
+      organic: [
+        {
+          name: 'Field sanitation',
+          recipe: 'Remove infected leaves and stubble so spores do not carry over.',
+          frequency: 'After every harvest.'
+        },
+        {
+          name: 'Balanced nutrition',
+          recipe: 'Apply nitrogen in split doses and keep potash balanced; do not over-fertilise.',
+        }
+      ],
+      sources: TABLE_5_5_SOURCES
+    },
+    treatmentDraftPending: true,
+    preventionEn: [],
+    preventionBn: [],
+    sampleImages: []
+  },
+  {
+    id: 'narrow-brown-spot',
+    code: 'CLASS_08',
+    nameEn: 'Narrow Brown Spot',
+    nameBn: 'Narrow Brown Spot',
+    scientificName: 'Cercospora janseana',
+    category: 'Fungal',
+    severity: 'Unknown',
+    descriptionEn: 'Additional disease details are not yet available.',
+    descriptionBn: 'অতিরিক্ত রোগের তথ্য এখনও পাওয়া যায়নি।',
+    symptomsEn: [],
+    symptomsBn: [],
+    causesEn: [],
+    causesBn: [],
+    favorableConditions: { temperature: '', humidity: '', rainfall: '' },
+    treatment: {
+      chemical: [
+        {
+          name: 'Carbendazim 50% WP',
+          dosage: '@ 500 g per hectare',
+          timing: 'Sprayed when spots appear in large numbers; repeat after 15 days if needed.',
+          precautions: 'Use clean water and full coverage; do not spray before rain.'
+        },
+        {
+          name: 'Mancozeb 75% WP',
+          dosage: '@ 2 kg per hectare',
+          timing: 'Sprayed when spots appear in large numbers; repeat after 15 days if needed.',
+          precautions: 'Use clean water and full coverage; do not spray before rain.'
+        }
+      ],
+      organic: [
+        {
+          name: 'Trichoderma harzianum bio-fungicide',
+          recipe: '@ 5 g/L as foliar spray.',
+        },
+        {
+          name: 'Neem leaf extract spray',
+          recipe: '500 g crushed neem leaves boiled in 5 L water, diluted 1:10.',
+          frequency: 'Every 7 days.'
+        }
+      ],
+      sources: TABLE_5_5_SOURCES
+    },
+    treatmentDraftPending: true,
+    preventionEn: [],
+    preventionBn: [],
+    sampleImages: []
+  },
+  {
+    id: 'neck-blast',
+    code: 'CLASS_09',
+    nameEn: 'Neck Blast',
+    nameBn: 'Neck Blast',
+    scientificName: 'Magnaporthe oryzae — same fungus as leaf blast',
+    category: 'Fungal',
+    severity: 'Unknown',
+    descriptionEn: 'Additional disease details are not yet available.',
+    descriptionBn: 'অতিরিক্ত রোগের তথ্য এখনও পাওয়া যায়নি।',
+    symptomsEn: [],
+    symptomsBn: [],
+    causesEn: [],
+    causesBn: [],
+    favorableConditions: { temperature: '', humidity: '', rainfall: '' },
+    treatment: {
+      chemical: [
+        {
+          name: 'Tricyclazole 75% WP',
+          dosage: '@ 0.6 g per litre of water',
+          timing: '2–3 sprays at 12-day intervals starting at late boot, before heading. Spray before the neck turns brown — after that it is too late.',
+          precautions: 'Do not mix tricyclazole with alkaline compounds.'
+        },
+        {
+          name: 'Azoxystrobin + Difenoconazole',
+          dosage: '@ 1.0 ml per litre',
+          timing: 'At panicle initiation. Spray before the neck turns brown — after that it is too late.',
+          precautions: ''
+        }
+      ],
+      organic: [
+        {
+          name: 'Wood ash or fermented rice-water spray',
+          recipe: 'Wood ash dusted on wet morning leaves, or fermented rice-water spray.',
+          frequency: 'Twice weekly.'
+        },
+        {
+          name: 'Trichoderma harzianum bio-fungicide',
+          recipe: '@ 10 g/L.',
+          frequency: 'During cloudy, high-humidity weather.'
+        }
+      ],
+      sources: TABLE_5_5_SOURCES
+    },
+    treatmentDraftPending: true,
+    preventionEn: [],
+    preventionBn: [],
+    sampleImages: []
+  }
+];
+
+const diseaseProfiles = [...EXISTING_DISEASE_PROFILES, ...MODEL_CLASS_PROFILES];
+const diseaseProfileByName = new Map(diseaseProfiles.map((disease) => [disease.nameEn, disease]));
+
+export const RICE_DISEASES: RiceDisease[] = [
+  'Bacterial Blight',
+  'Brown Spot',
+  'Healthy',
+  'Hispa',
+  'Leaf Blast',
+  'Leaf Scald',
+  'Leaf Smut',
+  'Narrow Brown Spot',
+  'Neck Blast',
+  'Tungro'
+].map((name) => {
+  const disease = diseaseProfileByName.get(name);
+  if (!disease) {
+    throw new Error(`Missing disease profile for model class "${name}".`);
+  }
+  return disease;
+});

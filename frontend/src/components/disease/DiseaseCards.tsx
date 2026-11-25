@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { RICE_DISEASES } from '../../constants/diseasesData';
 import { RiceDisease, Language } from '../../types';
-import { ArrowUpRight, Plus, Sparkles, X, Check, ShieldAlert } from 'lucide-react';
+import { ArrowUpRight, Sparkles, X, Check, ShieldAlert } from 'lucide-react';
 
 interface DiseaseCardsProps {
   onSelectDisease: (disease: RiceDisease) => void;
@@ -37,12 +37,18 @@ export const DiseaseCards: React.FC<DiseaseCardsProps> = ({ onSelectDisease, lan
               <div>
                 {/* Image Cover */}
                 <div className="relative h-48 overflow-hidden bg-slate-100">
-                  <img
-                    src={disease.sampleImages[0]?.url}
-                    alt={disease.nameEn}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    referrerPolicy="no-referrer"
-                  />
+                  {disease.sampleImages[0] ? (
+                    <img
+                      src={disease.sampleImages[0].url}
+                      alt={disease.nameEn}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-xs text-slate-500">
+                      Image not provided
+                    </div>
+                  )}
                   <div className="absolute top-3 left-3 bg-slate-950/80 backdrop-blur-md text-white text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-700">
                     {disease.code}
                   </div>
@@ -60,7 +66,7 @@ export const DiseaseCards: React.FC<DiseaseCardsProps> = ({ onSelectDisease, lan
                 {/* Content */}
                 <div className="p-6">
                   <span className="text-[10px] font-bold tracking-wider uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-sm">
-                    {disease.category} Pathogen
+                    {disease.category === 'Pest' ? 'Pest' : `${disease.category} Pathogen`}
                   </span>
                   
                   <h3 className="text-xl font-bold text-slate-900 mt-2 font-serif">
@@ -74,6 +80,11 @@ export const DiseaseCards: React.FC<DiseaseCardsProps> = ({ onSelectDisease, lan
                   <p className="text-slate-600 text-xs mt-3 line-clamp-3 leading-relaxed">
                     {language === 'bn' ? disease.descriptionBn : disease.descriptionEn}
                   </p>
+                  {disease.treatmentDraftPending && (
+                    <p className="mt-2 text-[10px] font-semibold text-amber-700">
+                      Treatment advice — draft, pending verification
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -88,29 +99,17 @@ export const DiseaseCards: React.FC<DiseaseCardsProps> = ({ onSelectDisease, lan
                 </button>
 
                 <button
+                  disabled={!disease.sampleImages[0]}
                   onClick={() => onSelectDisease(disease)}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs shadow-xs transition-all flex items-center space-x-1"
+                  className={`px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs shadow-xs transition-all flex items-center space-x-1 ${disease.sampleImages[0] ? '' : 'opacity-60 cursor-not-allowed'}`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Test Sample</span>
+                  <span>{disease.sampleImages[0] ? 'Test Sample' : 'No sample image'}</span>
                 </button>
               </div>
 
             </div>
           ))}
-
-          {/* Placeholder Card for Future Expansion */}
-          <div className="bg-dashed border-2 border-dashed border-slate-300 rounded-2xl p-8 flex flex-col items-center justify-center text-center text-slate-500 min-h-[360px] hover:border-emerald-400 transition-colors">
-            <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mb-4">
-              <Plus className="w-6 h-6 text-slate-400" />
-            </div>
-            <h3 className="text-base font-bold text-slate-800">
-              More Classes Coming Soon
-            </h3>
-            <p className="text-xs text-slate-500 mt-2 max-w-xs">
-              Dataset expanding to Bakanae (Foolish Seedling), False Smut, and Nutrient Deficiency spot patterns.
-            </p>
-          </div>
 
         </div>
 
@@ -131,7 +130,7 @@ export const DiseaseCards: React.FC<DiseaseCardsProps> = ({ onSelectDisease, lan
                   {selectedDisease.code}
                 </span>
                 <span className="text-xs font-semibold text-slate-500 uppercase">
-                  {selectedDisease.category} Category
+                  {selectedDisease.category === 'Pest' ? 'Pest' : `${selectedDisease.category} Category`}
                 </span>
               </div>
 
@@ -162,9 +161,9 @@ export const DiseaseCards: React.FC<DiseaseCardsProps> = ({ onSelectDisease, lan
                     Favorable Weather Conditions
                   </h4>
                   <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs space-y-1">
-                    <div><strong>Temperature:</strong> {selectedDisease.favorableConditions.temperature}</div>
-                    <div><strong>Humidity:</strong> {selectedDisease.favorableConditions.humidity}</div>
-                    <div><strong>Rainfall:</strong> {selectedDisease.favorableConditions.rainfall}</div>
+                    <div><strong>Temperature:</strong> {selectedDisease.favorableConditions.temperature || 'Not provided'}</div>
+                    <div><strong>Humidity:</strong> {selectedDisease.favorableConditions.humidity || 'Not provided'}</div>
+                    <div><strong>Rainfall:</strong> {selectedDisease.favorableConditions.rainfall || 'Not provided'}</div>
                   </div>
                 </div>
               </div>
@@ -174,6 +173,19 @@ export const DiseaseCards: React.FC<DiseaseCardsProps> = ({ onSelectDisease, lan
                   <ShieldAlert className="w-4 h-4 text-emerald-600" />
                   <span>Chemical Treatment</span>
                 </h4>
+                {selectedDisease.treatmentDraftPending && (
+                  <p className="text-[10px] font-semibold text-amber-700">
+                    Treatment advice — draft, pending verification
+                  </p>
+                )}
+                {selectedDisease.treatmentDraftPending && selectedDisease.nameEn === 'Leaf Smut' && (
+                  <p className="text-xs text-slate-600">No chemical spray is recommended.</p>
+                )}
+                {selectedDisease.treatmentDraftPending &&
+                  selectedDisease.treatment.chemical.length === 0 &&
+                  selectedDisease.nameEn !== 'Leaf Smut' && (
+                    <p className="text-xs text-slate-600">Chemical treatment details are pending thesis Table 5.5 source text.</p>
+                  )}
                 {selectedDisease.treatment.chemical.map((chem, idx) => (
                   <div key={idx} className="bg-emerald-50/60 p-3 rounded-xl border border-emerald-100 text-xs space-y-1">
                     <div className="font-bold text-emerald-900">{chem.name}</div>
@@ -181,6 +193,25 @@ export const DiseaseCards: React.FC<DiseaseCardsProps> = ({ onSelectDisease, lan
                     <div className="text-slate-600">{chem.timing}</div>
                   </div>
                 ))}
+              </div>
+
+              <div className="space-y-4 border-t border-slate-200 pt-4">
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-1.5">
+                  <ShieldAlert className="w-4 h-4 text-emerald-600" />
+                  <span>Organic / Cultural Control</span>
+                </h4>
+                {selectedDisease.treatment.organic.map((item, idx) => (
+                  <div key={idx} className="bg-emerald-50/60 p-3 rounded-xl border border-emerald-100 text-xs space-y-1">
+                    <div className="font-bold text-emerald-900">{item.name}</div>
+                    <div>{item.recipe}</div>
+                    {item.frequency && <div className="text-slate-600">{item.frequency}</div>}
+                  </div>
+                ))}
+                {selectedDisease.treatment.sources && (
+                  <p className="text-[10px] leading-relaxed text-slate-500">
+                    {selectedDisease.treatment.sources}
+                  </p>
+                )}
               </div>
 
               <div className="mt-6 flex justify-end">
