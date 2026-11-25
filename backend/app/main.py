@@ -29,11 +29,12 @@ logger = logging.getLogger(__name__)
 def report_resnet_model():
     model_path = model_service.MODEL_PATH.resolve()
     exists = model_path.is_file()
-    logger.info("ResNet50 model path: %s; exists=%s", model_path, exists)
+    print(f"ResNet50 model path: {model_path}; exists={exists}", flush=True)
     if exists:
-        model_service.load_model("ResNet50")
+        model = model_service.load_model("ResNet50")
+        print(f"ResNet50 loaded model output shape: {tuple(model.output_shape)}", flush=True)
     else:
-        logger.error("ResNet50 model file is missing at %s", model_path)
+        print(f"ResNet50 model file is missing at {model_path}", flush=True)
 
 
 @app.get("/")

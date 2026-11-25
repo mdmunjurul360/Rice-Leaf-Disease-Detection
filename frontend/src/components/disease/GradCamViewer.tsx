@@ -15,7 +15,7 @@ export const GradCamViewer: React.FC<GradCamViewerProps> = ({ imageUrl, diseaseN
         <div className="flex items-center space-x-2">
           <Layers className="w-4 h-4 text-emerald-400" />
           <span className="text-xs font-bold font-mono uppercase text-slate-300">
-            Grad-CAM Attention Map (XAI)
+            Demo Attention Overlay (Not Model Grad-CAM)
           </span>
         </div>
 
@@ -46,14 +46,14 @@ export const GradCamViewer: React.FC<GradCamViewerProps> = ({ imageUrl, diseaseN
           <div className="absolute inset-0 bg-gradient-to-tr from-red-600/60 via-amber-500/40 to-transparent mix-blend-color-dodge pointer-events-none transition-opacity duration-300">
             <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-48 h-48 bg-red-500/70 rounded-full blur-2xl animate-pulse"></div>
             <div className="absolute bottom-2 left-2 bg-slate-950/80 text-[10px] text-amber-300 font-mono px-2 py-0.5 rounded-sm border border-amber-500/30">
-              High Feature Attention Region (Red = 0.94 Weight)
+              Demo attention region (not model-derived)
             </div>
           </div>
         )}
       </div>
 
       <p className="text-[11px] text-slate-400 mt-2 italic">
-        * Grad-CAM highlights neural activation zones where MobileNetV3 extracted high spatial gradient features for {diseaseName}.
+        * Demo only: this overlay is not generated from the live model or Grad-CAM gradients. It does not represent model attention for {diseaseName}.
       </p>
     </div>
   );

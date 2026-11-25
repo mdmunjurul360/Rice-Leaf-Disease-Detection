@@ -43,7 +43,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div>
               <div className="flex items-center space-x-2">
                 <span className="text-xl font-bold tracking-tight text-slate-900 leading-none font-sans">
-                  AgriScan<span className="text-green-600">AI</span>
+                  Intelligent Rice Guard
                 </span>
                 <span className="px-2 py-0.5 text-[10px] text-green-600 font-semibold uppercase tracking-widest bg-green-50 rounded-md border border-green-200">
                   Thesis

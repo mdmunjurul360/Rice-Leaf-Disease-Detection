@@ -48,7 +48,7 @@ export const DetectionView: React.FC<DetectionViewProps> = ({
 
   useEffect(() => {
     let active = true;
-    fetch('http://localhost:8000/models')
+    fetch('http://127.0.0.1:8000/models')
       .then(async (response) => {
         if (!response.ok) {
           throw new Error(`Model status request failed (${response.status}).`);
@@ -112,7 +112,7 @@ export const DetectionView: React.FC<DetectionViewProps> = ({
       setAnalysisProgress(30);
       setAnalysisStage('Awaiting prediction from model...');
 
-      const resp = await fetch('http://localhost:8000/predict', {
+      const resp = await fetch('http://127.0.0.1:8000/predict', {
         method: 'POST',
         body: form
       });
@@ -188,7 +188,7 @@ export const DetectionView: React.FC<DetectionViewProps> = ({
       setAnalysisStage('Prediction failed');
       setPredictionError(
         err instanceof TypeError
-          ? 'Could not reach the prediction backend at http://localhost:8000. Make sure the backend is running and try again.'
+          ? 'Could not reach the prediction backend at http://127.0.0.1:8000. Make sure the backend is running and try again.'
           : err instanceof Error
           ? `Prediction failed: ${err.message}`
           : 'Prediction failed due to an unexpected error.'
@@ -402,7 +402,7 @@ ${diseaseProfile?.preventionEn.map(p => `• ${p}`).join('\n') || 'No prevention
                   </label>
                   <div className="space-y-2">
                     {TRANSFER_LEARNING_MODELS.map((model) => {
-                      const availability = modelAvailability.find((entry) => entry.name === model.name);
+                      const availability = modelAvailability?.find((entry) => entry.name === model.name);
                       const isSelected = selectedModel === model.name;
                       return (
                         <button

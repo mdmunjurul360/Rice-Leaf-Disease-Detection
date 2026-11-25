@@ -8,7 +8,7 @@ export const ResearchView: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    fetch('http://localhost:8000/models')
+    fetch('http://127.0.0.1:8000/models')
       .then(async (response) => {
         if (!response.ok) throw new Error(`Model status request failed (${response.status}).`);
         return response.json() as Promise<{ models: ModelAvailability[] }>;
