@@ -109,6 +109,15 @@ uvicorn app.main:app --reload
 ```
 
 ---
+## Pre-trained Model
+
+The trained TensorFlow/Keras model is included in:
+
+`ai/model/rice_leaf_model.keras`
+
+ResNet50 (retrained), test accuracy 91.62%, 10 classes. The backend automatically loads this model during inference.
+
+## Notes
 
 # 🧠 Machine Learning Model
 

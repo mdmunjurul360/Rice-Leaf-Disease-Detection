@@ -1,0 +1,17 @@
+# Virtual Environment
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables
+.env
+
+# Log files
+logs/*.log
+
+# Uploads and Models (if they are not meant to be in git)
+uploads/
+models/
