@@ -6,6 +6,8 @@ The system aims to identify common rice leaf diseases from leaf images using **M
 
 > **Project Status:** Academic Thesis Project (Under Active Development)
 
+> 🌐 **Live Demo:** https://rice-leaf-disease-detection-one.vercel.app
+
 ---
 
 ## 📌 Overview
