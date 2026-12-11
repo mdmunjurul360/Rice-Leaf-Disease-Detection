@@ -204,7 +204,7 @@ The main landing page of the Rice Leaf Disease Detection System.
 
 ![Home Page](Screenshots/home.png)
 
----
+----
 
 ### 🔬 Disease Detection Result
 Displays the uploaded rice leaf image, predicted disease, confidence score, and treatment recommendations.
